@@ -18,3 +18,23 @@ class TourStore:
 
     def save(self, booking: Booking) -> None:
         self._bookings[booking.id] = booking
+
+    def download_roster(self, guide_id: int, tour_id: int) -> str:
+        """Return the guide's printable roster as CSV."""
+        bookings = self.bookings_for(guide_id, tour_id)
+        report = []
+        for booking in bookings:
+            if booking.state.value == "cancelled":
+                continue
+            report.append({
+                "guest": booking.guest,
+                "size": booking.adults + booking.children,
+                "arrived": booking.state.value == "checked_in",
+            })
+
+        report.sort(key=lambda row: row["guest"].lower())
+        lines = ["Guest,Party size,Checked in"]
+        for row in report:
+            arrived = "Yes" if row["arrived"] else "No"
+            lines.append(f"{row['guest']},{row['size']},{arrived}")
+        return "\n".join(lines) + "\n"
